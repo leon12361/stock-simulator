@@ -1,4 +1,9 @@
 :root{color-scheme:dark;--base:#0b0e10;--panel:#121619;--line:#293034;--soft:#99a6ab;--text:#edf1ee;--lime:#c7f563;--up:#54d8a1;--down:#ff8187;--mono:"IBM Plex Mono",Consolas,"SFMono-Regular",monospace}
+#opening-screen{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#090909;overflow:hidden}
+#opening-screen::backdrop{background:#090909}
+#opening-screen img{width:100%;height:100%;display:block;object-fit:contain}
+#close-opening{position:absolute;top:max(16px,env(safe-area-inset-top));right:max(16px,env(safe-area-inset-right));min-height:44px;padding:8px 14px;background:rgba(0,0,0,.78);border:1px solid rgba(255,255,255,.7);color:white;font-size:14px;z-index:1}
+#close-opening span{font-size:20px;margin-left:6px;vertical-align:-1px}
 *{box-sizing:border-box}
 body{margin:0;background:var(--base);color:var(--text);font:14px/1.5 Inter,"Segoe UI","Microsoft YaHei",sans-serif}
 main{max-width:1920px;margin:auto}

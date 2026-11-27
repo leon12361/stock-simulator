@@ -7,6 +7,10 @@
   <link rel="stylesheet" href="terminal.css">
 </head>
 <body>
+  <dialog id="opening-screen" aria-label="开场画面">
+    <img src="opening.png" alt="粉发动漫角色的画面">
+    <button id="close-opening" type="button" aria-label="关闭开场画面">关闭 <span aria-hidden="true">×</span></button>
+  </dialog>
   <main id="workspace">
     <header class="session-panel">
       <a class="brand" href="#workspace" aria-label="Vector 交易终端"><i class="vector-mark" aria-hidden="true"></i>VECTOR</a>
@@ -143,6 +147,7 @@
     </div>
   </main>
 
+  <script src="opening.js"></script>
   <script src="terminal-chart.js"></script>
   <script>
     // 可分别修改以下参数；波动率和漂移率均为每次更新的对数价格变化。
