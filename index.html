@@ -1,0 +1,777 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Vector · 模拟交易终端</title>
+  <link rel="stylesheet" href="terminal.css">
+</head>
+<body>
+  <main id="workspace">
+    <header class="session-panel">
+      <a class="brand" href="#workspace" aria-label="Vector 交易终端"><i class="vector-mark" aria-hidden="true"></i>VECTOR</a>
+      <span class="terminal-name">模拟交易终端</span>
+      <div class="session-tools">
+      <label for="duration" class="sr-only">模拟时长</label>
+      <select id="duration">
+        <option value="600">10 分钟</option>
+        <option value="1200">20 分钟</option>
+        <option value="1800">30 分钟</option>
+      </select>
+      <button id="start" type="button">开始模拟</button>
+      <span id="session-state" role="status">待开始</span>
+      <output id="countdown" aria-label="剩余时间">10:00</output>
+    </div>
+    </header>
+    <section class="market-head" aria-label="模拟股票行情">
+      <div class="instrument"><i class="instrument-symbol" aria-hidden="true">S</i><div><h1>SIM <span>/ 模拟股</span></h1><small>单资产模拟交易</small></div></div>
+      <div class="quote">
+        <span id="price" aria-label="当前股价"></span>
+        <small id="liquidation-price">爆仓价 —</small>
+      </div>
+      <dl class="market-stats"><div><dt>本轮涨跌</dt><dd id="market-change">0.00%</dd></div><div><dt>最高价</dt><dd id="market-high">100.00</dd></div><div><dt>最低价</dt><dd id="market-low">100.00</dd></div></dl>
+    </section>
+    <div class="board">
+      <section class="panel market-chart" aria-label="价格走势">
+        <div class="panel-title"><h2>价格走势</h2><span class="chart-mode" id="chart-mode">示例预览</span>
+          <div class="periods" role="group" aria-label="图表模式"><button type="button" data-style="candle" aria-pressed="true">K 线</button><button type="button" data-style="line" aria-pressed="false">折线</button></div>
+          <div class="periods" role="group" aria-label="行情周期"><button type="button" data-period="1" aria-pressed="false">1秒</button><button type="button" data-period="5" aria-pressed="true">5秒</button><button type="button" data-period="15" aria-pressed="false">15秒</button></div></div>
+        <div class="chart-meta"><b>SIM</b><span id="chart-ohlc"></span></div>
+        <canvas id="chart" role="img" aria-label="模拟股价K线及各周期涨跌幅"></canvas>
+        <div class="chart-foot"><span><i></i> MA 5</span><span class="profit">▲ 买入</span><span class="loss">▼ 卖出</span><span>周期涨跌幅</span></div>
+      </section>
+  <aside aria-labelledby="history-title">
+    <h2 id="history-title">逐笔行情</h2>
+    <div class="tape-columns"><span>方向</span><span>价格</span><span>涨跌幅</span></div>
+    <ol id="history" aria-label="按时间从旧到新排列的价格"></ol>
+  <div class="tape-empty"><i class="pulse-icon" aria-hidden="true"></i>等待首笔报价</div>
+  </aside>
+    <section id="results" class="results" aria-labelledby="results-title" hidden>
+      <h1 id="results-title">交易成果</h1>
+      <p id="result-price" aria-label="结束时股价">—</p>
+      <p id="result-reason"></p>
+      <dl class="stats">
+        <div><dt>最终净资产</dt><dd id="result-equity">—</dd></div>
+        <div><dt>总盈利额</dt><dd id="result-profit">—</dd></div>
+        <div><dt>总盈利率</dt><dd id="result-return">—</dd></div>
+        <div><dt>最大回撤</dt><dd id="result-drawdown">—</dd></div>
+        <div><dt title="每步净资产收益率均值 ÷ 样本标准差；无风险收益率为0">夏普比率（未年化）</dt><dd id="result-sharpe">—</dd></div>
+        <div><dt>胜率（按平仓笔数）</dt><dd id="result-win-rate">—</dd></div>
+        <div><dt>成交笔数（开 / 平）</dt><dd id="result-orders">—</dd></div>
+        <div><dt>盈利 / 亏损 / 持平笔数</dt><dd id="result-outcomes">—</dd></div>
+        <div><dt title="盈利平仓的总盈利 ÷ 亏损平仓的总亏损绝对值">盈亏因子</dt><dd id="result-profit-factor">—</dd></div>
+        <div><dt>平均每笔平仓盈亏</dt><dd id="result-average-profit">—</dd></div>
+        <div><dt>最大单笔盈利</dt><dd id="result-best-trade">—</dd></div>
+        <div><dt>最大单笔亏损</dt><dd id="result-worst-trade">—</dd></div>
+        <div><dt>实际用时</dt><dd id="result-duration">—</dd></div>
+        <div><dt>止盈 / 止损次数</dt><dd id="result-stops">—</dd></div>
+      </dl>
+      <button id="result-reset" type="button">全部重置</button>
+    </section>
+    <header id="portfolio" class="portfolio">
+      <h2>账户与持仓</h2>
+      <dl class="stats">
+        <div><dt>初始资金</dt><dd id="initial-cash">1000.00</dd></div>
+        <div><dt>可用资金</dt><dd id="cash">1000.00</dd></div>
+        <div><dt>净资产</dt><dd id="equity">1000.00</dd></div>
+        <div><dt>多仓数量（股）</dt><dd id="holding-quantity">0</dd></div>
+        <div><dt>总盈利额</dt><dd id="total-profit">0.00</dd></div>
+        <div><dt>总盈利率</dt><dd id="total-return">0.00%</dd></div>
+        <div><dt>浮动盈亏</dt><dd id="unrealized-profit">0.00</dd></div>
+        <div><dt>已实现盈亏</dt><dd id="realized-profit">0.00</dd></div>
+        <div><dt>多仓均价</dt><dd id="average-cost">—</dd></div>
+        <div><dt>多仓借款</dt><dd id="borrowed">0.00</dd></div>
+        <div><dt>空仓数量（股）</dt><dd id="short-quantity">0</dd></div>
+        <div><dt>空仓均价</dt><dd id="short-average">—</dd></div>
+      </dl>
+    </header>
+    <section id="trading" class="trading" aria-label="股票交易">
+      <h2>交易委托</h2>
+      <div class="orders">
+        <div class="field">
+          <label for="quantity">数量（股）</label>
+          <input id="quantity" type="number" min="1" step="1" value="1" inputmode="numeric">
+        </div>
+        <div class="field">
+          <label for="leverage">开仓杠杆</label>
+          <select id="leverage">
+            <option value="1">1×</option>
+            <option value="2">2×</option>
+            <option value="5">5×</option>
+            <option value="10">10×</option>
+          </select>
+        </div>
+        <p class="margin">保证金 <span id="margin-preview">—</span></p>
+        <div class="trade-buttons">
+          <button id="buy" type="button" disabled>买入开多</button>
+          <button id="sell" type="button" disabled title="按开仓先后顺序平仓">卖出平多</button>
+          <button id="short" type="button" disabled>卖出开空</button>
+          <button id="cover" type="button" disabled title="按开仓先后顺序平仓">买入平空</button>
+          <button id="reset" type="button">全部重置</button>
+        </div>
+        <p id="trade-status" role="status" aria-live="polite"></p>
+      </div>
+      <details class="exit-orders"><summary>止盈止损</summary>
+        <div class="exit-form">
+          <div class="field exit-side">
+            <label for="exit-side">平仓方向</label>
+            <select id="exit-side"><option value="long">平多仓</option><option value="short">平空仓</option></select>
+          </div>
+          <div class="field">
+            <label for="take-profit">止盈触发价</label>
+            <input id="take-profit" type="number" min="1" max="10000" step="any" placeholder="不设置">
+          </div>
+          <div class="field">
+            <label for="take-profit-quantity">止盈平仓股数</label>
+            <input id="take-profit-quantity" type="number" min="1" step="1" value="1" inputmode="numeric">
+          </div>
+          <div class="field">
+            <label for="stop-loss">止损触发价</label>
+            <input id="stop-loss" type="number" min="1" max="10000" step="any" placeholder="不设置">
+          </div>
+          <div class="field">
+            <label for="stop-loss-quantity">止损平仓股数</label>
+            <input id="stop-loss-quantity" type="number" min="1" step="1" value="1" inputmode="numeric">
+          </div>
+          <button id="save-exits" type="button" disabled>保存设置</button>
+          <button id="cancel-exits" type="button" disabled>取消设置</button>
+          <p id="long-exits" class="exit-summary">多仓：未设置</p>
+          <p id="short-exits" class="exit-summary">空仓：未设置</p>
+        </div>
+      </details>
+    </section>
+    </div>
+  </main>
+
+  <script src="terminal-chart.js"></script>
+  <script>
+    // 可分别修改以下参数；波动率和漂移率均为每次更新的对数价格变化。
+    const config = {
+      initialPrice: 100,
+      initialCash: 1000,
+      minPrice: 1,
+      maxPrice: 10000,
+      volatility: 0.05,
+      intervalMs: 1000,
+      decimalPlaces: 2,
+      logDrift: 0,
+    };
+
+    if (!Number.isFinite(config.initialCash) || config.initialCash <= 0 ||
+        !Number.isFinite(config.minPrice) || !Number.isFinite(config.maxPrice) ||
+        config.minPrice <= 0 || config.maxPrice <= config.minPrice ||
+        !Number.isFinite(config.initialPrice) || config.initialPrice < config.minPrice ||
+        config.initialPrice > config.maxPrice || !Number.isFinite(config.volatility) ||
+        config.volatility < 0 || !Number.isFinite(config.logDrift) ||
+        !Number.isFinite(config.intervalMs) || config.intervalMs <= 0 ||
+        !Number.isInteger(config.decimalPlaces) || config.decimalPlaces < 0 || config.decimalPlaces > 100) {
+      throw new RangeError('股价模拟参数无效');
+    }
+
+    const display = document.getElementById('price');
+    const liquidationDisplay = document.getElementById('liquidation-price');
+    const history = document.getElementById('history');
+    const quantityInput = document.getElementById('quantity');
+    const leverageInput = document.getElementById('leverage');
+    const takeProfitInput = document.getElementById('take-profit');
+    const stopLossInput = document.getElementById('stop-loss');
+    const exitSideInput = document.getElementById('exit-side');
+    const takeProfitQuantity = document.getElementById('take-profit-quantity');
+    const stopLossQuantity = document.getElementById('stop-loss-quantity');
+    const marginPreview = document.getElementById('margin-preview');
+    const tradeStatus = document.getElementById('trade-status');
+    const durationInput = document.getElementById('duration');
+    const startButton = document.getElementById('start');
+    const countdown = document.getElementById('countdown');
+    const sessionLabel = document.getElementById('session-state');
+    const resultPanel = document.getElementById('results');
+    const resultFields = Object.fromEntries(['equity', 'profit', 'return', 'drawdown', 'sharpe',
+      'win-rate', 'orders', 'outcomes', 'profit-factor', 'average-profit', 'best-trade',
+      'worst-trade', 'price', 'duration', 'stops'].map(key => [key, document.getElementById(`result-${key}`)]));
+    const stats = Object.fromEntries(['holding-quantity', 'total-profit', 'total-return',
+      'unrealized-profit', 'realized-profit', 'average-cost', 'initial-cash', 'cash', 'equity', 'borrowed', 'short-quantity', 'short-average'].map(id => [id, document.getElementById(id)]));
+    const lower = Math.log(config.minPrice);
+    const upper = Math.log(config.maxPrice);
+    const width = upper - lower;
+    let logPrice = Math.log(config.initialPrice);
+    let holdings = 0;
+    let holdingCost = 0;
+    let realizedProfit = 0;
+    let cash = config.initialCash;
+    let borrowed = 0;
+    let shortHoldings = 0;
+    let shortCost = 0;
+    let positions = [];
+    let nextPositionId = 1;
+    let exitOrders = freshExitOrders();
+    let timer;
+    let sessionState = 'idle';
+    let startedAt = 0;
+    let endsAt = 0;
+    let runGeneration = 0;
+    let metrics = freshMetrics();
+
+    function freshMetrics() {
+      return { peak: config.initialCash, previousEquity: config.initialCash, maxDrawdown: 0,
+        samples: 0, mean: 0, m2: 0, buys: 0, sells: 0, wins: 0, losses: 0, flat: 0,
+        grossProfit: 0, grossLoss: 0, best: 0, worst: 0, takeProfits: 0, stopLosses: 0 };
+    }
+
+    function freshExitOrders() {
+      return { long: { takeProfit: null, stopLoss: null }, short: { takeProfit: null, stopLoss: null } };
+    }
+
+    function accountEquity() {
+      return cash + positions.reduce((sum, position) => sum + positionMargin(position) + positionProfit(position), 0);
+    }
+
+    function liquidationPrice() {
+      // 账户净资产 E(P) = constant + (多仓股数 - 空仓股数) × P。
+      const netQuantity = holdings - shortHoldings;
+      if (!netQuantity) return null;
+      const constant = cash + positions.reduce((sum, position) => sum + positionMargin(position)
+        - (position.side === 'long' ? 1 : -1) * position.entry * position.quantity, 0);
+      const price = -constant / netQuantity;
+      return Number.isFinite(price) && price > 0 ? { price, direction: netQuantity > 0 ? '≤' : '≥' } : null;
+    }
+
+    function renderLiquidationPrice() {
+      const level = liquidationPrice();
+      liquidationDisplay.textContent = level
+        ? `爆仓价 ${level.direction} ${level.price.toFixed(config.decimalPlaces)}` : '爆仓价 —';
+      liquidationDisplay.title = level
+        ? (level.price < config.minPrice || level.price > config.maxPrice ? '该爆仓价在当前股价范围外。' : '按当前全部持仓和资金计算，仓位变化后自动更新。')
+        : '当前持仓不存在正股价范围内的爆仓线。';
+    }
+
+    function positionMargin(position, quantity = position.quantity) {
+      return position.entry * quantity / position.leverage;
+    }
+
+    function positionProfit(position, price = Math.exp(logPrice), quantity = position.quantity) {
+      return (position.side === 'long' ? 1 : -1) * (price - position.entry) * quantity;
+    }
+
+    function syncPositions() {
+      holdings = 0; holdingCost = 0; borrowed = 0; shortHoldings = 0; shortCost = 0;
+      for (const position of positions) {
+        const cost = position.entry * position.quantity;
+        if (position.side === 'long') {
+          holdings += position.quantity;
+          holdingCost += cost;
+          borrowed += cost - positionMargin(position);
+        } else {
+          shortHoldings += position.quantity;
+          shortCost += cost;
+        }
+      }
+    }
+
+    function recordEquity() {
+      const equity = accountEquity();
+      metrics.peak = Math.max(metrics.peak, equity);
+      metrics.maxDrawdown = Math.max(metrics.maxDrawdown, (metrics.peak - equity) / metrics.peak);
+      if (metrics.previousEquity > 0) {
+        const value = equity / metrics.previousEquity - 1;
+        metrics.samples++;
+        const delta = value - metrics.mean;
+        metrics.mean += delta / metrics.samples;
+        metrics.m2 += delta * (value - metrics.mean);
+      }
+      metrics.previousEquity = equity;
+    }
+
+    function formatTime(seconds) {
+      const remaining = Math.max(0, Math.ceil(seconds));
+      return `${String(Math.floor(remaining / 60)).padStart(2, '0')}:${String(remaining % 60).padStart(2, '0')}`;
+    }
+
+    function selectedDuration() {
+      const seconds = Number(durationInput.value);
+      return [600, 1200, 1800].includes(seconds) ? seconds : null;
+    }
+
+    function updateSessionControls() {
+      startButton.disabled = sessionState !== 'idle';
+      durationInput.disabled = sessionState !== 'idle';
+      for (const id of ['buy', 'sell', 'short', 'cover']) document.getElementById(id).disabled = sessionState !== 'running';
+      quantityInput.disabled = sessionState === 'ended';
+      leverageInput.disabled = sessionState === 'ended';
+      takeProfitInput.disabled = sessionState === 'ended';
+      stopLossInput.disabled = sessionState === 'ended';
+      exitSideInput.disabled = sessionState === 'ended';
+      takeProfitQuantity.disabled = stopLossQuantity.disabled = sessionState === 'ended';
+      document.getElementById('save-exits').disabled = document.getElementById('cancel-exits').disabled = sessionState !== 'running';
+    }
+
+    durationInput.addEventListener('change', () => {
+      if (sessionState === 'idle') countdown.textContent = formatTime(selectedDuration() || 600);
+    });
+
+    function showResults(reason, elapsedSeconds) {
+      const profit = realizedProfit;
+      resultFields.equity.textContent = accountEquity().toFixed(2);
+      showProfit(resultFields.profit, profit);
+      showProfit(resultFields.return, profit / config.initialCash * 100, '%');
+      resultFields.drawdown.textContent = `${(metrics.maxDrawdown * 100).toFixed(2)}%`;
+      const deviation = metrics.samples > 1 ? Math.sqrt(metrics.m2 / (metrics.samples - 1)) : 0;
+      resultFields.sharpe.textContent = deviation > 1e-12 ? (metrics.mean / deviation).toFixed(3) : '—';
+      resultFields['win-rate'].textContent = metrics.sells ? `${(metrics.wins / metrics.sells * 100).toFixed(2)}%` : '—';
+      resultFields.orders.textContent = `${metrics.buys + metrics.sells}（${metrics.buys} / ${metrics.sells}）`;
+      resultFields.outcomes.textContent = `${metrics.wins} / ${metrics.losses} / ${metrics.flat}`;
+      resultFields['profit-factor'].textContent = metrics.grossLoss > 0
+        ? (metrics.grossProfit / metrics.grossLoss).toFixed(2) : metrics.grossProfit > 0 ? '∞' : '—';
+      resultFields['average-profit'].textContent = metrics.sells ? formatAmount(profit / metrics.sells) : '—';
+      resultFields['best-trade'].textContent = metrics.sells ? formatAmount(metrics.best) : '—';
+      resultFields['worst-trade'].textContent = metrics.sells ? formatAmount(metrics.worst) : '—';
+      resultFields.price.textContent = display.textContent;
+      resultFields.duration.textContent = formatTime(elapsedSeconds);
+      resultFields.stops.textContent = `${metrics.takeProfits} / ${metrics.stopLosses}`;
+      document.getElementById('result-reason').textContent = reason === 'liquidation' ? '爆仓 · 提前结束' : '时间结束 · 已自动平仓';
+      document.getElementById('portfolio').hidden = true;
+      document.getElementById('trading').hidden = true;
+      resultPanel.hidden = false;
+      document.getElementById('workspace').scrollTop = 0;
+    }
+
+    function finishSession(reason) {
+      if (sessionState !== 'running') return;
+      sessionState = 'ended';
+      clearInterval(timer);
+      timer = undefined;
+      if (holdings) closeShares(holdings, Math.exp(logPrice));
+      if (shortHoldings) closeShortShares(shortHoldings, Math.exp(logPrice));
+      globalThis.terminalChart?.finish();
+      // 平仓前后净资产相同，仅更新回撤，不重复添加收益率样本。
+      const equity = accountEquity();
+      metrics.peak = Math.max(metrics.peak, equity);
+      metrics.maxDrawdown = Math.max(metrics.maxDrawdown, (metrics.peak - equity) / metrics.peak);
+      const elapsed = Math.min((performance.now() - startedAt) / 1000, (endsAt - startedAt) / 1000);
+      countdown.textContent = formatTime((endsAt - performance.now()) / 1000);
+      sessionLabel.textContent = reason === 'liquidation' ? '已爆仓' : '已结束';
+      render();
+      updateSessionControls();
+      showResults(reason, elapsed);
+    }
+
+    function canTrade() {
+      if (sessionState !== 'running') return false;
+      if (performance.now() >= endsAt) { finishSession('timeout'); return false; }
+      return true;
+    }
+
+    function selectedLeverage() {
+      const leverage = Number(leverageInput.value);
+      return [1, 2, 5, 10].includes(leverage) ? leverage : null;
+    }
+
+    function renderMarginPreview() {
+      const quantity = quantityInput.valueAsNumber;
+      const leverage = selectedLeverage();
+      marginPreview.textContent = Number.isSafeInteger(quantity) && quantity > 0 && leverage
+        ? (Math.exp(logPrice) * quantity / leverage).toFixed(2) : '—';
+    }
+
+    quantityInput.addEventListener('input', renderMarginPreview);
+    leverageInput.addEventListener('change', renderMarginPreview);
+
+    function formatAmount(value, decimals = 2) {
+      // 仅在显示时处理四舍五入后的负零，不改变内部计算精度。
+      const rounded = value.toFixed(decimals);
+      return Number(rounded) === 0 ? (0).toFixed(decimals) : (value > 0 ? '+' : '') + rounded;
+    }
+
+    function showProfit(element, value, suffix = '') {
+      const formatted = formatAmount(value);
+      element.textContent = formatted + suffix;
+      element.className = Number(formatted) > 0 ? 'profit' : Number(formatted) < 0 ? 'loss' : '';
+    }
+
+    function render() {
+      const price = Math.exp(logPrice);
+      display.textContent = price.toFixed(config.decimalPlaces);
+      const unrealizedProfit = positions.reduce((sum, position) => sum + positionProfit(position, price), 0);
+      const totalProfit = realizedProfit + unrealizedProfit;
+      stats['initial-cash'].textContent = config.initialCash.toFixed(2);
+      stats.cash.textContent = cash.toFixed(2);
+      stats.equity.textContent = accountEquity().toFixed(2);
+      stats.borrowed.textContent = borrowed.toFixed(2);
+      stats['holding-quantity'].textContent = holdings.toLocaleString('zh-CN');
+      stats['average-cost'].textContent = holdings ? (holdingCost / holdings).toFixed(config.decimalPlaces) : '—';
+      stats['short-quantity'].textContent = shortHoldings.toLocaleString('zh-CN');
+      stats['short-average'].textContent = shortHoldings ? (shortCost / shortHoldings).toFixed(config.decimalPlaces) : '—';
+      showProfit(stats['unrealized-profit'], unrealizedProfit);
+      showProfit(stats['realized-profit'], realizedProfit);
+      showProfit(stats['total-profit'], totalProfit);
+      showProfit(stats['total-return'], totalProfit / config.initialCash * 100, '%');
+      renderMarginPreview();
+      renderLiquidationPrice();
+      renderExitOrders();
+    }
+
+    function recordClosedProfit(profit, cost) {
+      realizedProfit += profit;
+      metrics.sells++;
+      const tolerance = 8 * Number.EPSILON * Math.max(cost, Math.abs(profit));
+      if (profit > tolerance) { metrics.wins++; metrics.grossProfit += profit; }
+      else if (profit < -tolerance) { metrics.losses++; metrics.grossLoss -= profit; }
+      else metrics.flat++;
+      metrics.best = Math.max(metrics.best, profit);
+      metrics.worst = Math.min(metrics.worst, profit);
+    }
+
+    function closeSelection(side, quantity, price, positionId = null) {
+      let remaining = quantity, profit = 0, cost = 0;
+      for (const position of positions) {
+        if (position.side !== side || (positionId !== null && position.id !== positionId)) continue;
+        const closed = Math.min(remaining, position.quantity);
+        const pnl = positionProfit(position, price, closed);
+        cash += positionMargin(position, closed) + pnl;
+        profit += pnl;
+        cost += position.entry * closed;
+        position.quantity -= closed;
+        remaining -= closed;
+        if (!remaining) break;
+      }
+      positions = positions.filter(position => position.quantity > 0);
+      syncPositions();
+      if (!holdings) exitOrders.long = { takeProfit: null, stopLoss: null };
+      if (!shortHoldings) exitOrders.short = { takeProfit: null, stopLoss: null };
+      recordClosedProfit(profit, cost);
+      globalThis.terminalChart?.fill(side === 'long' ? 'sell' : 'cover', quantity - remaining, price);
+    }
+
+    function closeShares(quantity, price) { closeSelection('long', quantity, price); }
+    function closeShortShares(quantity, price) { closeSelection('short', quantity, price); }
+
+    function readLine(input) {
+      if (input.validity?.badInput) throw new Error('请输入有效的止盈、止损价格。');
+      if (input.value.trim() === '') return null;
+      const value = Number(input.value);
+      if (!Number.isFinite(value) || value < config.minPrice || value > config.maxPrice) {
+        throw new Error(`止盈、止损价格须在 ${config.minPrice} 至 ${config.maxPrice} 之间。`);
+      }
+      return value;
+    }
+
+    function validateLines(side, takeProfit, stopLoss) {
+      const price = Math.exp(logPrice);
+      if (side === 'long') {
+        if (takeProfit !== null && takeProfit <= price) throw new Error('多仓止盈价须高于当前股价。');
+        if (stopLoss !== null && stopLoss >= price) throw new Error('多仓止损价须低于当前股价。');
+      } else {
+        if (takeProfit !== null && takeProfit >= price) throw new Error('空仓止盈价须低于当前股价。');
+        if (stopLoss !== null && stopLoss <= price) throw new Error('空仓止损价须高于当前股价。');
+      }
+    }
+
+    function selectedExitSide() {
+      return ['long', 'short'].includes(exitSideInput.value) ? exitSideInput.value : null;
+    }
+
+    function loadExitInputs() {
+      const rules = exitOrders[selectedExitSide()];
+      if (!rules) return;
+      takeProfitInput.value = rules.takeProfit ? String(rules.takeProfit.price) : '';
+      takeProfitQuantity.value = rules.takeProfit ? String(rules.takeProfit.quantity) : '1';
+      stopLossInput.value = rules.stopLoss ? String(rules.stopLoss.price) : '';
+      stopLossQuantity.value = rules.stopLoss ? String(rules.stopLoss.quantity) : '1';
+    }
+
+    function renderExitOrders() {
+      const levels = [];
+      for (const side of ['long', 'short']) {
+        const rules = exitOrders[side], descriptions = [];
+        for (const type of ['takeProfit', 'stopLoss']) {
+          if (!rules[type]) continue;
+          const label = (side === 'long' ? '多' : '空') + (type === 'takeProfit' ? '止盈' : '止损');
+          levels.push({ type, label, price: rules[type].price });
+        }
+        if (rules.takeProfit) descriptions.push('止盈 ' + (side === 'long' ? '≥ ' : '≤ ')
+          + rules.takeProfit.price + ' 平 ' + rules.takeProfit.quantity + ' 股');
+        if (rules.stopLoss) descriptions.push('止损 ' + (side === 'long' ? '≤ ' : '≥ ')
+          + rules.stopLoss.price + ' 平 ' + rules.stopLoss.quantity + ' 股');
+        document.getElementById(side + '-exits').textContent = (side === 'long' ? '多仓：' : '空仓：')
+          + (descriptions.length ? descriptions.join('；') : '未设置');
+      }
+      const liquidation = liquidationPrice();
+      if (liquidation) levels.push({ type: 'liquidation', label: '强平', price: liquidation.price });
+      globalThis.terminalChart?.levels(levels);
+    }
+
+    function saveExitOrders() {
+      if (!canTrade()) return;
+      const side = selectedExitSide();
+      if (!side) { tradeStatus.textContent = '请选择平仓方向。'; return; }
+      try {
+        const takeProfit = readLine(takeProfitInput), stopLoss = readLine(stopLossInput);
+        validateLines(side, takeProfit, stopLoss);
+        const available = side === 'long' ? holdings : shortHoldings;
+        function makeRule(price, input) {
+          if (price === null) return null;
+          const quantity = input.valueAsNumber;
+          if (!Number.isSafeInteger(quantity) || quantity <= 0) throw new Error('平仓股数须为正整数。');
+          if (quantity > available) throw new Error('平仓股数不能超过当前该方向的持仓数量。');
+          return { price, quantity };
+        }
+        const rules = { takeProfit: makeRule(takeProfit, takeProfitQuantity), stopLoss: makeRule(stopLoss, stopLossQuantity) };
+        exitOrders[side] = rules;
+        renderExitOrders();
+        tradeStatus.textContent = (side === 'long' ? '多仓' : '空仓') + '止盈止损已保存。';
+      } catch (error) { tradeStatus.textContent = error.message; }
+    }
+
+    exitSideInput.addEventListener('change', loadExitInputs);
+    document.getElementById('save-exits').addEventListener('click', saveExitOrders);
+    document.getElementById('cancel-exits').addEventListener('click', () => {
+      if (!canTrade()) return;
+      const side = selectedExitSide();
+      if (!side) return;
+      exitOrders[side] = { takeProfit: null, stopLoss: null };
+      loadExitInputs(); renderExitOrders();
+      tradeStatus.textContent = '已取消该方向的止盈止损。';
+    });
+
+    function evaluateStops() {
+      const price = Math.exp(logPrice), events = [], fills = [];
+      for (const side of ['long', 'short']) {
+        const direction = side === 'long' ? 1 : -1;
+        const tolerance = 8 * Number.EPSILON * price;
+        for (const type of ['takeProfit', 'stopLoss']) {
+          const rule = exitOrders[side][type];
+          if (!rule) continue;
+          const distance = direction * (price - rule.price);
+          const hit = type === 'takeProfit' ? distance >= -tolerance : distance <= tolerance;
+          if (!hit) continue;
+          // 触发即消费一次；持仓减少后最多平掉剩余股数，不反向开仓。
+          exitOrders[side][type] = null;
+          const quantity = Math.min(rule.quantity, side === 'long' ? holdings : shortHoldings);
+          if (!quantity) continue;
+          closeSelection(side, quantity, price);
+          const label = type === 'takeProfit' ? '止盈' : '止损';
+          if (type === 'takeProfit') metrics.takeProfits++; else metrics.stopLosses++;
+          events.push(label);
+          fills.push((side === 'long' ? '多仓' : '空仓') + label + '平 ' + quantity + ' 股');
+        }
+      }
+      if (fills.length) tradeStatus.textContent = fills.join('；') + '，成交价 ' + price.toFixed(config.decimalPlaces) + '。';
+      return events;
+    }
+
+    function checkLiquidation() {
+      if (!positions.length) return;
+      const price = Math.exp(logPrice);
+      const equity = accountEquity();
+      const tolerance = 8 * Number.EPSILON * Math.max(Math.abs(cash), (holdings + shortHoldings) * price);
+      if (equity > tolerance) return;
+      globalThis.terminalChart?.freezeLiquidation();
+      const quantity = holdings + shortHoldings;
+      if (holdings) closeShares(holdings, price);
+      if (shortHoldings) closeShortShares(shortHoldings, price);
+      if (Math.abs(cash) <= tolerance) cash = 0;
+      tradeStatus.textContent = `净资产耗尽，已按 ${price.toFixed(config.decimalPlaces)} 强平 ${quantity.toLocaleString('zh-CN')} 股。`
+        + (cash < 0 ? `账户欠款 ${(-cash).toFixed(2)}，请全部重置后重新模拟。` : '请全部重置后重新模拟。');
+      return true;
+    }
+
+    function trade(side) {
+      if (!canTrade()) return;
+      if (!['buy', 'sell', 'short', 'cover'].includes(side)) return;
+      const quantity = quantityInput.valueAsNumber;
+      if (!Number.isSafeInteger(quantity) || quantity <= 0) {
+        tradeStatus.textContent = '请输入有效的正整数股数。';
+        return;
+      }
+      if (side === 'sell' && quantity > holdings) {
+        tradeStatus.textContent = `多仓不足，最多可平 ${holdings.toLocaleString('zh-CN')} 股。`;
+        return;
+      }
+      if (side === 'cover' && quantity > shortHoldings) {
+        tradeStatus.textContent = `空仓不足，最多可平 ${shortHoldings.toLocaleString('zh-CN')} 股。`;
+        return;
+      }
+      const price = Math.exp(logPrice);
+      const amount = price * quantity;
+      let margin = 0;
+      const opening = side === 'buy' || side === 'short';
+      if (opening) {
+        const leverage = selectedLeverage();
+        if (!leverage) {
+          tradeStatus.textContent = '请选择 1、2、5 或 10 倍杠杆。';
+          return;
+        }
+        if (!Number.isSafeInteger(holdings + shortHoldings + quantity) || !Number.isFinite(amount)) {
+          tradeStatus.textContent = '数量超过浏览器可精确计算的范围，请减小数量。';
+          return;
+        }
+        const direction = side === 'buy' ? 'long' : 'short';
+        // 容许二进制浮点计算的舍入误差，如 exp(log(100)) × 10 略大于 1000。
+        margin = amount / leverage;
+        const tolerance = 8 * Number.EPSILON * Math.max(Math.abs(cash), margin);
+        if (margin - cash > tolerance) {
+          tradeStatus.textContent = `保证金不足，需要 ${margin.toFixed(2)}，可用 ${cash.toFixed(2)}。`;
+          return;
+        }
+        cash -= margin;
+        if (cash < 0) cash = 0; // 仅消除上述容差范围内的浮点尾差。
+        positions.push({ id: nextPositionId++, side: direction, quantity, entry: price,
+          leverage });
+        syncPositions();
+        metrics.buys++;
+        globalThis.terminalChart?.fill(side, quantity, price);
+      } else {
+        if (side === 'sell') closeShares(quantity, price);
+        else closeShortShares(quantity, price);
+      }
+      render();
+      const labels = { buy: '开多', sell: '平多', short: '开空', cover: '平空' };
+      tradeStatus.textContent = `已${labels[side]} ${quantity.toLocaleString('zh-CN')} 股，成交价 ${price.toFixed(config.decimalPlaces)}。`
+        + (opening ? `保证金 ${margin.toFixed(2)}。` : '已结算保证金和盈亏。');
+    }
+
+    document.getElementById('buy').addEventListener('click', () => trade('buy'));
+    document.getElementById('sell').addEventListener('click', () => trade('sell'));
+    document.getElementById('short').addEventListener('click', () => trade('short'));
+    document.getElementById('cover').addEventListener('click', () => trade('cover'));
+
+    function trimHistory() {
+      // 爆仓记录包含标记，按每条记录的实际高度裁掉旧记录。
+      let totalHeight = Array.from(history.children).reduce((sum, row) => sum + row.getBoundingClientRect().height, 0);
+      while (history.firstElementChild && totalHeight > history.clientHeight) {
+        totalHeight -= history.firstElementChild.getBoundingClientRect().height;
+        history.firstElementChild.remove();
+      }
+    }
+
+    // 窗口高度或布局变化后，删除放不下的旧记录。
+    new ResizeObserver(trimHistory).observe(history);
+
+    function appendHistory(previousLogPrice, liquidated = false, stopEvents = []) {
+      // 使用未四舍五入的价格计算实际涨跌幅，包含反射边界的效果。
+      const percentChange = Math.expm1(logPrice - previousLogPrice) * 100;
+      const changeText = `${formatAmount(percentChange)}%`;
+      const direction = logPrice > previousLogPrice ? 'up' : logPrice < previousLogPrice ? 'down' : 'flat';
+      const labels = { up: '上涨', down: '下跌', flat: '持平' };
+      const symbols = { up: '↑', down: '↓', flat: '—' };
+      const row = document.createElement('li');
+      row.className = direction + (liquidated ? ' liquidation' : '');
+      row.setAttribute('aria-label', `${labels[direction]}，价格 ${display.textContent}，较上次 ${changeText}${liquidated ? '，本次变化触发爆仓' : ''}`);
+      const symbol = document.createElement('span');
+      symbol.textContent = symbols[direction];
+      const value = document.createElement('span');
+      value.className = 'history-price';
+      value.textContent = display.textContent;
+      const change = document.createElement('span');
+      change.className = 'history-change';
+      change.textContent = changeText;
+      row.append(symbol, value, change);
+      if (liquidated || stopEvents.length) {
+        const marker = document.createElement('span');
+        marker.className = 'history-event';
+        marker.textContent = liquidated ? '爆仓' : [...new Set(stopEvents)].map(event =>
+          `${event} × ${stopEvents.filter(value => value === event).length}`).join(' · ');
+        row.append(marker);
+      }
+      history.append(row);
+      trimHistory();
+    }
+
+    function standardNormal() {
+      const u = 1 - Math.random();
+      const v = Math.random();
+      return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+    }
+
+    function reflect(x) {
+      // 区间内直接保留原值，只有越界时才进行反射。
+      if (x >= lower && x <= upper) return x;
+      const period = 2 * width;
+      const q = ((x - lower) % period + period) % period;
+      return lower + Math.min(q, period - q);
+    }
+
+    function resetSimulation() {
+      clearInterval(timer);
+      timer = undefined;
+      runGeneration++;
+      sessionState = 'idle';
+      globalThis.terminalChart?.reset(config.initialPrice);
+      startedAt = 0;
+      endsAt = 0;
+      metrics = freshMetrics();
+      logPrice = Math.log(config.initialPrice);
+      holdings = 0;
+      holdingCost = 0;
+      realizedProfit = 0;
+      cash = config.initialCash;
+      borrowed = 0;
+      shortHoldings = 0;
+      shortCost = 0;
+      positions = [];
+      nextPositionId = 1;
+      exitOrders = freshExitOrders();
+      quantityInput.value = '1';
+      leverageInput.value = '1';
+      takeProfitInput.value = '';
+      stopLossInput.value = '';
+      exitSideInput.value = 'long';
+      takeProfitQuantity.value = '1';
+      stopLossQuantity.value = '1';
+      durationInput.value = '600';
+      countdown.textContent = '10:00';
+      sessionLabel.textContent = '待开始';
+      resultPanel.hidden = true;
+      document.getElementById('portfolio').hidden = false;
+      document.getElementById('trading').hidden = false;
+      for (const field of Object.values(resultFields)) { field.textContent = '—'; field.className = ''; }
+      document.getElementById('result-reason').textContent = '';
+      document.getElementById('workspace').scrollTop = 0;
+      history.replaceChildren();
+      tradeStatus.textContent = '';
+      render();
+      updateSessionControls();
+    }
+
+    document.getElementById('reset').addEventListener('click', resetSimulation);
+    document.getElementById('result-reset').addEventListener('click', resetSimulation);
+    startButton.addEventListener('click', startSession);
+
+    function startSession() {
+      if (sessionState !== 'idle') return;
+      const duration = selectedDuration();
+      if (!duration) { tradeStatus.textContent = '请选择模拟时长。'; return; }
+      sessionState = 'running';
+      globalThis.terminalChart?.start(config.initialPrice);
+      startedAt = performance.now();
+      endsAt = startedAt + duration * 1000;
+      const generation = ++runGeneration;
+      countdown.textContent = formatTime(duration);
+      sessionLabel.textContent = '模拟中';
+      tradeStatus.textContent = '';
+      updateSessionControls();
+      timer = setInterval(() => {
+        if (sessionState !== 'running' || generation !== runGeneration) return;
+        const now = performance.now();
+        countdown.textContent = formatTime((endsAt - now) / 1000);
+        if (now >= endsAt) { finishSession('timeout'); return; }
+        const previousLogPrice = logPrice;
+        logPrice = reflect(logPrice + config.logDrift + config.volatility * standardNormal());
+        globalThis.terminalChart?.tick(Math.exp(logPrice), (now - startedAt) / 1000);
+        const liquidated = checkLiquidation();
+        const stopEvents = liquidated ? [] : evaluateStops();
+        recordEquity();
+        render();
+        appendHistory(previousLogPrice, liquidated, stopEvents);
+        if (liquidated) finishSession('liquidation');
+      }, config.intervalMs);
+    }
+
+    globalThis.terminalChart?.reset(config.initialPrice);
+    render();
+    updateSessionControls();
+  </script>
+</body>
+</html>
+
+
+
