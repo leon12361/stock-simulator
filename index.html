@@ -11,6 +11,11 @@
     <img src="opening.png" alt="粉发动漫角色的画面">
     <button id="close-opening" type="button" aria-label="关闭开场画面">关闭 <span aria-hidden="true">×</span></button>
   </dialog>
+  <dialog id="liquidation-screen" aria-label="爆仓提示">
+    <button id="close-liquidation" type="button" aria-label="关闭爆仓提示">关闭 <span aria-hidden="true">×</span></button>
+    <img src="liquidation.png" alt="两人在矿洞挖掘钻石的漫画">
+    <p>我希望你明白这个道理</p>
+  </dialog>
   <main id="workspace">
     <header class="session-panel">
       <a class="brand" href="#workspace" aria-label="Vector 交易终端"><i class="vector-mark" aria-hidden="true"></i>VECTOR</a>
@@ -357,6 +362,7 @@
       render();
       updateSessionControls();
       showResults(reason, elapsed);
+      if (reason === 'liquidation') globalThis.liquidationPopup?.show();
     }
 
     function canTrade() {

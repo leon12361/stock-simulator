@@ -4,6 +4,12 @@
 #opening-screen img{width:100%;height:100%;display:block;object-fit:contain}
 #close-opening{position:absolute;top:max(16px,env(safe-area-inset-top));right:max(16px,env(safe-area-inset-right));min-height:44px;padding:8px 14px;background:rgba(0,0,0,.78);border:1px solid rgba(255,255,255,.7);color:white;font-size:14px;z-index:1}
 #close-opening span{font-size:20px;margin-left:6px;vertical-align:-1px}
+#liquidation-screen{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:56px 16px 32px;border:0;background:#090909;color:#fff;overflow:auto;text-align:center}
+#liquidation-screen::backdrop{background:#090909}
+#liquidation-screen img{display:block;width:auto;height:auto;max-width:100%;max-height:calc(100dvh - 150px);margin:auto;object-fit:contain}
+#liquidation-screen p{margin:20px 0 0;font-size:clamp(20px,3vw,30px);font-weight:700}
+#close-liquidation{position:absolute;top:max(16px,env(safe-area-inset-top));right:max(16px,env(safe-area-inset-right));min-height:44px;padding:8px 14px;background:rgba(0,0,0,.78);border:1px solid rgba(255,255,255,.7);color:white;font-size:14px}
+#close-liquidation span{font-size:20px;margin-left:6px;vertical-align:-1px}
 *{box-sizing:border-box}
 body{margin:0;background:var(--base);color:var(--text);font:14px/1.5 Inter,"Segoe UI","Microsoft YaHei",sans-serif}
 main{max-width:1920px;margin:auto}
