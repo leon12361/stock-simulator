@@ -2,8 +2,13 @@ const openingScreen = document.getElementById('opening-screen');
 const closeOpening = document.getElementById('close-opening');
 
 closeOpening.addEventListener('click', () => openingScreen.close());
-openingScreen.showModal();
-closeOpening.focus();
+let openingSeen = false;
+try { openingSeen = sessionStorage.getItem('vector-opening-seen') === '1'; } catch (_) {}
+if (!openingSeen) {
+  openingScreen.showModal();
+  closeOpening.focus();
+  try { sessionStorage.setItem('vector-opening-seen', '1'); } catch (_) {}
+}
 
 const liquidationScreen = document.getElementById('liquidation-screen');
 const closeLiquidation = document.getElementById('close-liquidation');

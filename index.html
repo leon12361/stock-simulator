@@ -58,22 +58,23 @@
   </aside>
     <section id="results" class="results" aria-labelledby="results-title" hidden>
       <h1 id="results-title">交易成果</h1>
-      <p id="result-price" aria-label="结束时股价">—</p>
+      <p id="result-price" class="advanced-only" aria-label="结束时股价">—</p>
       <p id="result-reason"></p>
+      <div id="beginner-story" class="beginner-story" hidden></div>
       <dl class="stats">
-        <div><dt>最终净资产</dt><dd id="result-equity">—</dd></div>
+        <div class="advanced-only"><dt>最终净资产</dt><dd id="result-equity">—</dd></div>
         <div><dt>总盈利额</dt><dd id="result-profit">—</dd></div>
         <div><dt>总盈利率</dt><dd id="result-return">—</dd></div>
-        <div><dt>最大回撤</dt><dd id="result-drawdown">—</dd></div>
-        <div><dt title="每步净资产收益率均值 ÷ 样本标准差；无风险收益率为0">夏普比率（未年化）</dt><dd id="result-sharpe">—</dd></div>
-        <div><dt>胜率（按平仓笔数）</dt><dd id="result-win-rate">—</dd></div>
-        <div><dt>成交笔数（开 / 平）</dt><dd id="result-orders">—</dd></div>
-        <div><dt>盈利 / 亏损 / 持平笔数</dt><dd id="result-outcomes">—</dd></div>
-        <div><dt title="盈利平仓的总盈利 ÷ 亏损平仓的总亏损绝对值">盈亏因子</dt><dd id="result-profit-factor">—</dd></div>
-        <div><dt>平均每笔平仓盈亏</dt><dd id="result-average-profit">—</dd></div>
-        <div><dt>最大单笔盈利</dt><dd id="result-best-trade">—</dd></div>
-        <div><dt>最大单笔亏损</dt><dd id="result-worst-trade">—</dd></div>
-        <div><dt>实际用时</dt><dd id="result-duration">—</dd></div>
+        <div class="advanced-only"><dt>最大回撤</dt><dd id="result-drawdown">—</dd></div>
+        <div class="advanced-only"><dt title="每步净资产收益率均值 ÷ 样本标准差；无风险收益率为0">夏普比率（未年化）</dt><dd id="result-sharpe">—</dd></div>
+        <div class="advanced-only"><dt>胜率（按平仓笔数）</dt><dd id="result-win-rate">—</dd></div>
+        <div class="advanced-only"><dt>成交笔数（开 / 平）</dt><dd id="result-orders">—</dd></div>
+        <div class="advanced-only"><dt>盈利 / 亏损 / 持平笔数</dt><dd id="result-outcomes">—</dd></div>
+        <div class="advanced-only"><dt title="盈利平仓的总盈利 ÷ 亏损平仓的总亏损绝对值">盈亏因子</dt><dd id="result-profit-factor">—</dd></div>
+        <div class="advanced-only"><dt>平均每笔平仓盈亏</dt><dd id="result-average-profit">—</dd></div>
+        <div class="advanced-only"><dt>最大单笔盈利</dt><dd id="result-best-trade">—</dd></div>
+        <div class="advanced-only"><dt>最大单笔亏损</dt><dd id="result-worst-trade">—</dd></div>
+        <div class="advanced-only"><dt>实际用时</dt><dd id="result-duration">—</dd></div>
         <div class="advanced-only"><dt>止盈 / 止损次数</dt><dd id="result-stops">—</dd></div>
       </dl>
       <button id="result-reset" type="button">全部重置</button>
@@ -162,8 +163,8 @@
     const config = {
       initialPrice: beginnerMode ? 500 : 100,
       initialCash: 1000,
-      minPrice: beginnerMode ? 200 : 1,
-      maxPrice: beginnerMode ? 800 : 10000,
+      minPrice: beginnerMode ? 100 : 1,
+      maxPrice: beginnerMode ? 900 : 10000,
       volatility: 0.05,
       intervalMs: 1000,
       decimalPlaces: 2,
@@ -175,7 +176,12 @@
       document.title = 'Vector · 新手模式';
       document.getElementById('mode-switch').textContent = '真实市场';
       document.getElementById('mode-switch').href = '?mode=market';
-      document.getElementById('market-description').textContent = '新手模式 · 200–800 · 每7步触边';
+      document.getElementById('market-description').textContent = '新手模式 · 100–900 · 每10步交替触边';
+      const duration = document.getElementById('duration');
+      const option = document.createElement('option');
+      option.value = '180'; option.textContent = '3 分钟';
+      duration.replaceChildren(option); duration.value = '180';
+      document.getElementById('countdown').textContent = '03:00';
       document.getElementById('holding-label').textContent = '持仓数量（股）';
       document.getElementById('average-label').textContent = '持仓均价';
       document.getElementById('margin-label').textContent = '成交金额';
@@ -237,20 +243,20 @@
     let runGeneration = 0;
     let metrics = freshMetrics();
     let beginnerPath = [];
+    let beginnerTargetUpper = Math.random() < 0.5;
 
     function nextLogPrice() {
       if (!beginnerMode) return reflect(logPrice + config.logDrift + config.volatility * standardNormal());
       if (!beginnerPath.length) {
         const start = Math.exp(logPrice);
-        const target = Math.random() < 0.5 ? config.minPrice : config.maxPrice;
-        const range = config.maxPrice - config.minPrice;
-        // 每段七步，以随机边界为终点，中途加入随机扰动并在线性价格空间反射。
-        for (let step = 1; step < 7; step++) {
-          const progress = step / 7;
-          const noise = (Math.random() * 2 - 1) * 0.25 * range * Math.sin(Math.PI * progress);
+        const target = beginnerTargetUpper ? 800 + 100 * Math.random() : 100 + 100 * Math.random();
+        beginnerTargetUpper = !beginnerTargetUpper;
+        // 中间价格保持在两侧触发区之间，确保触边严格交替。
+        for (let step = 1; step < 10; step++) {
+          const progress = step / 10;
+          const noise = (Math.random() * 2 - 1) * 150 * Math.sin(Math.PI * progress);
           const candidate = start + (target - start) * progress + noise;
-          const q = ((candidate - config.minPrice) % (2 * range) + 2 * range) % (2 * range);
-          beginnerPath.push(Math.log(config.minPrice + Math.min(q, 2 * range - q)));
+          beginnerPath.push(Math.log(Math.max(200.01, Math.min(799.99, candidate))));
         }
         beginnerPath.push(Math.log(target));
       }
@@ -334,7 +340,50 @@
 
     function selectedDuration() {
       const seconds = Number(durationInput.value);
-      return [600, 1200, 1800].includes(seconds) ? seconds : null;
+      return (beginnerMode ? [180] : [600, 1200, 1800]).includes(seconds) ? seconds : null;
+    }
+
+    const rewardTiers = [
+      { min: 1, items: ['卫龙大面筋', '王中王火腿肠', '康师傅红烧牛肉面'], review: '恭喜，成功实现卫龙辣条自由！' },
+      { min: 10, items: ['喜茶多肉葡萄', '霸王茶姬伯牙绝弦', '肯德基全家桶'], review: '霸王茶姬伯牙绝弦，今天想喝几杯喝几杯。' },
+      { min: 100, items: ["Nike Air Force 1 '07 纯白", 'Adidas Samba OG', 'New Balance 530'], review: '是时候换一双全新的 Nike Air Force 1 了。' },
+      { min: 1000, items: ['Sony PlayStation 5 Pro', 'Nintendo Switch 2', 'DJI Osmo Pocket 3', 'AirPods Max'], review: '您的 PS5 Pro 已经在购物车里等待多时。' },
+      { min: 10000, items: ['iPhone 18 Pro Max 1TB', 'RTX 5090 顶配游戏主机', 'MacBook Pro 16英寸顶配版', '劳力士潜航者型黑水鬼', '爱马仕 Kelly 25'], review: 'iPhone 18 Pro Max 1TB，直接全款拿下。' },
+      { min: 100000, items: ['保时捷 718 Cayman', '保时捷 Macan', '宝马 M4 Competition', '奔驰 AMG C 63 S E Performance', '百达翡丽 Aquanaut 5167A'], review: '尊贵的保时捷 718 Cayman 准车主，您好。' },
+      { min: 1000000, items: ['保时捷 911 GT3 RS', '法拉利 296 GTB', '兰博基尼 Revuelto', '劳斯莱斯库里南 Black Badge', '法拉利 SF90 Stradale'], review: '建议前往法拉利展厅，订购一辆红色的 296 GTB。' },
+      { min: 10000000, items: ['上海汤臣一品江景豪宅', '深圳湾1号大平层', '比弗利山庄独栋别墅', 'Sunseeker 76 Yacht 私人游艇', 'HondaJet Elite II 私人飞机'], review: '比弗利山庄的豪宅和私人游艇已经可以提上日程。' },
+      { min: 100000000, items: ['摩纳哥 One Monte-Carlo 豪宅', '比弗利山庄 Trousdale Estates 顶级庄园', '湾流 G650ER 私人飞机', 'Azimut Grande 36M 超级游艇'], review: '建议购入一架私人飞机，从此不再查询航班时刻表。' },
+    ];
+
+    function profitReward(profit) {
+      const tier = [...rewardTiers].reverse().find(item => profit >= item.min);
+      if (!tier) return null;
+      return { item: tier.items[Math.floor(Math.random() * tier.items.length)], review: tier.review };
+    }
+
+    function assetLevel(amount) {
+      return `A${Math.max(3, Math.floor(Math.log10(amount)) + 1)}`;
+    }
+
+    function showBeginnerStory(profit) {
+      const story = document.getElementById('beginner-story');
+      story.replaceChildren();
+      story.hidden = !beginnerMode || profit <= 0;
+      if (story.hidden) return;
+      const equity = accountEquity();
+      const intro = document.createElement('p');
+      intro.textContent = `三分钟，您的交易使您的资产从 ${assetLevel(config.initialCash)} 跨越到了 ${assetLevel(equity)}，变为初始资产的 ${(equity / config.initialCash).toFixed(2)} 倍。`;
+      const work = document.createElement('p');
+      work.textContent = `本轮盈利相当于在上海打工 ${(profit / 12577).toFixed(2)} 个月、东京打工 ${(profit / 23000).toFixed(2)} 个月、纽约打工 ${(profit / 40000).toFixed(2)} 个月。`;
+      story.append(intro, work);
+      const reward = profitReward(profit);
+      if (reward) {
+        const purchase = document.createElement('p');
+        purchase.textContent = `您赚到的钱可以购买：${reward.item}。`;
+        const review = document.createElement('p');
+        review.textContent = `交易评价：${reward.review}`;
+        story.append(purchase, review);
+      }
     }
 
     function updateSessionControls() {
@@ -353,7 +402,7 @@
     }
 
     durationInput.addEventListener('change', () => {
-      if (sessionState === 'idle') countdown.textContent = formatTime(selectedDuration() || 600);
+      if (sessionState === 'idle') countdown.textContent = formatTime(selectedDuration() || (beginnerMode ? 180 : 600));
     });
 
     function showResults(reason, elapsedSeconds) {
@@ -375,6 +424,7 @@
       resultFields.price.textContent = display.textContent;
       resultFields.duration.textContent = formatTime(elapsedSeconds);
       resultFields.stops.textContent = `${metrics.takeProfits} / ${metrics.stopLosses}`;
+      showBeginnerStory(profit);
       document.getElementById('result-reason').textContent = reason === 'liquidation' ? '爆仓 · 提前结束' : '时间结束 · 已自动平仓';
       document.getElementById('portfolio').hidden = true;
       document.getElementById('trading').hidden = true;
@@ -755,6 +805,7 @@
       endsAt = 0;
       metrics = freshMetrics();
       beginnerPath = [];
+      beginnerTargetUpper = Math.random() < 0.5;
       logPrice = Math.log(config.initialPrice);
       holdings = 0;
       holdingCost = 0;
@@ -773,10 +824,12 @@
       exitSideInput.value = 'long';
       takeProfitQuantity.value = '1';
       stopLossQuantity.value = '1';
-      durationInput.value = '600';
-      countdown.textContent = '10:00';
+      durationInput.value = beginnerMode ? '180' : '600';
+      countdown.textContent = beginnerMode ? '03:00' : '10:00';
       sessionLabel.textContent = '待开始';
       resultPanel.hidden = true;
+      document.getElementById('beginner-story').hidden = true;
+      document.getElementById('beginner-story').replaceChildren();
       document.getElementById('portfolio').hidden = false;
       document.getElementById('trading').hidden = false;
       for (const field of Object.values(resultFields)) { field.textContent = '—'; field.className = ''; }
@@ -828,7 +881,6 @@
   </script>
 </body>
 </html>
-
 
 
 
