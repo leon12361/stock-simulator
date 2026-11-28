@@ -28,15 +28,16 @@
         <option value="1800">30 分钟</option>
       </select>
       <button id="start" type="button">开始模拟</button>
+      <a id="mode-switch" class="mode-switch" href="?mode=beginner">新手模式</a>
       <span id="session-state" role="status">待开始</span>
       <output id="countdown" aria-label="剩余时间">10:00</output>
     </div>
     </header>
     <section class="market-head" aria-label="模拟股票行情">
-      <div class="instrument"><i class="instrument-symbol" aria-hidden="true">S</i><div><h1>SIM <span>/ 模拟股</span></h1><small>单资产模拟交易</small></div></div>
+      <div class="instrument"><i class="instrument-symbol" aria-hidden="true">S</i><div><h1>SIM <span>/ 模拟股</span></h1><small id="market-description">单资产模拟交易</small></div></div>
       <div class="quote">
         <span id="price" aria-label="当前股价"></span>
-        <small id="liquidation-price">爆仓价 —</small>
+        <small id="liquidation-price" class="advanced-only">爆仓价 —</small>
       </div>
       <dl class="market-stats"><div><dt>本轮涨跌</dt><dd id="market-change">0.00%</dd></div><div><dt>最高价</dt><dd id="market-high">100.00</dd></div><div><dt>最低价</dt><dd id="market-low">100.00</dd></div></dl>
     </section>
@@ -73,7 +74,7 @@
         <div><dt>最大单笔盈利</dt><dd id="result-best-trade">—</dd></div>
         <div><dt>最大单笔亏损</dt><dd id="result-worst-trade">—</dd></div>
         <div><dt>实际用时</dt><dd id="result-duration">—</dd></div>
-        <div><dt>止盈 / 止损次数</dt><dd id="result-stops">—</dd></div>
+        <div class="advanced-only"><dt>止盈 / 止损次数</dt><dd id="result-stops">—</dd></div>
       </dl>
       <button id="result-reset" type="button">全部重置</button>
     </section>
@@ -83,15 +84,15 @@
         <div><dt>初始资金</dt><dd id="initial-cash">1000.00</dd></div>
         <div><dt>可用资金</dt><dd id="cash">1000.00</dd></div>
         <div><dt>净资产</dt><dd id="equity">1000.00</dd></div>
-        <div><dt>多仓数量（股）</dt><dd id="holding-quantity">0</dd></div>
+        <div><dt id="holding-label">多仓数量（股）</dt><dd id="holding-quantity">0</dd></div>
         <div><dt>总盈利额</dt><dd id="total-profit">0.00</dd></div>
         <div><dt>总盈利率</dt><dd id="total-return">0.00%</dd></div>
         <div><dt>浮动盈亏</dt><dd id="unrealized-profit">0.00</dd></div>
         <div><dt>已实现盈亏</dt><dd id="realized-profit">0.00</dd></div>
-        <div><dt>多仓均价</dt><dd id="average-cost">—</dd></div>
-        <div><dt>多仓借款</dt><dd id="borrowed">0.00</dd></div>
-        <div><dt>空仓数量（股）</dt><dd id="short-quantity">0</dd></div>
-        <div><dt>空仓均价</dt><dd id="short-average">—</dd></div>
+        <div><dt id="average-label">多仓均价</dt><dd id="average-cost">—</dd></div>
+        <div class="advanced-only"><dt>多仓借款</dt><dd id="borrowed">0.00</dd></div>
+        <div class="advanced-only"><dt>空仓数量（股）</dt><dd id="short-quantity">0</dd></div>
+        <div class="advanced-only"><dt>空仓均价</dt><dd id="short-average">—</dd></div>
       </dl>
     </header>
     <section id="trading" class="trading" aria-label="股票交易">
@@ -101,7 +102,7 @@
           <label for="quantity">数量（股）</label>
           <input id="quantity" type="number" min="1" step="1" value="1" inputmode="numeric">
         </div>
-        <div class="field">
+        <div class="field advanced-only">
           <label for="leverage">开仓杠杆</label>
           <select id="leverage">
             <option value="1">1×</option>
@@ -110,17 +111,17 @@
             <option value="10">10×</option>
           </select>
         </div>
-        <p class="margin">保证金 <span id="margin-preview">—</span></p>
+        <p class="margin"><span id="margin-label">保证金</span><span id="margin-preview">—</span></p>
         <div class="trade-buttons">
           <button id="buy" type="button" disabled>买入开多</button>
           <button id="sell" type="button" disabled title="按开仓先后顺序平仓">卖出平多</button>
-          <button id="short" type="button" disabled>卖出开空</button>
-          <button id="cover" type="button" disabled title="按开仓先后顺序平仓">买入平空</button>
+          <button id="short" class="advanced-only" type="button" disabled>卖出开空</button>
+          <button id="cover" class="advanced-only" type="button" disabled title="按开仓先后顺序平仓">买入平空</button>
           <button id="reset" type="button">全部重置</button>
         </div>
         <p id="trade-status" role="status" aria-live="polite"></p>
       </div>
-      <details class="exit-orders"><summary>止盈止损</summary>
+      <details class="exit-orders advanced-only"><summary>止盈止损</summary>
         <div class="exit-form">
           <div class="field exit-side">
             <label for="exit-side">平仓方向</label>
@@ -155,17 +156,32 @@
   <script src="opening.js"></script>
   <script src="terminal-chart.js"></script>
   <script>
+    const beginnerMode = typeof location !== 'undefined'
+      && new URLSearchParams(location.search).get('mode') === 'beginner';
     // 可分别修改以下参数；波动率和漂移率均为每次更新的对数价格变化。
     const config = {
-      initialPrice: 100,
+      initialPrice: beginnerMode ? 500 : 100,
       initialCash: 1000,
-      minPrice: 1,
-      maxPrice: 10000,
+      minPrice: beginnerMode ? 200 : 1,
+      maxPrice: beginnerMode ? 800 : 10000,
       volatility: 0.05,
       intervalMs: 1000,
       decimalPlaces: 2,
       logDrift: 0,
     };
+
+    if (document.documentElement) document.documentElement.dataset.mode = beginnerMode ? 'beginner' : 'market';
+    if (beginnerMode) {
+      document.title = 'Vector · 新手模式';
+      document.getElementById('mode-switch').textContent = '真实市场';
+      document.getElementById('mode-switch').href = '?mode=market';
+      document.getElementById('market-description').textContent = '新手模式 · 200–800 · 每7步触边';
+      document.getElementById('holding-label').textContent = '持仓数量（股）';
+      document.getElementById('average-label').textContent = '持仓均价';
+      document.getElementById('margin-label').textContent = '成交金额';
+      document.getElementById('buy').textContent = '买入';
+      document.getElementById('sell').textContent = '卖出';
+    }
 
     if (!Number.isFinite(config.initialCash) || config.initialCash <= 0 ||
         !Number.isFinite(config.minPrice) || !Number.isFinite(config.maxPrice) ||
@@ -220,6 +236,26 @@
     let endsAt = 0;
     let runGeneration = 0;
     let metrics = freshMetrics();
+    let beginnerPath = [];
+
+    function nextLogPrice() {
+      if (!beginnerMode) return reflect(logPrice + config.logDrift + config.volatility * standardNormal());
+      if (!beginnerPath.length) {
+        const start = Math.exp(logPrice);
+        const target = Math.random() < 0.5 ? config.minPrice : config.maxPrice;
+        const range = config.maxPrice - config.minPrice;
+        // 每段七步，以随机边界为终点，中途加入随机扰动并在线性价格空间反射。
+        for (let step = 1; step < 7; step++) {
+          const progress = step / 7;
+          const noise = (Math.random() * 2 - 1) * 0.25 * range * Math.sin(Math.PI * progress);
+          const candidate = start + (target - start) * progress + noise;
+          const q = ((candidate - config.minPrice) % (2 * range) + 2 * range) % (2 * range);
+          beginnerPath.push(Math.log(config.minPrice + Math.min(q, 2 * range - q)));
+        }
+        beginnerPath.push(Math.log(target));
+      }
+      return beginnerPath.shift();
+    }
 
     function freshMetrics() {
       return { peak: config.initialCash, previousEquity: config.initialCash, maxDrawdown: 0,
@@ -304,14 +340,16 @@
     function updateSessionControls() {
       startButton.disabled = sessionState !== 'idle';
       durationInput.disabled = sessionState !== 'idle';
-      for (const id of ['buy', 'sell', 'short', 'cover']) document.getElementById(id).disabled = sessionState !== 'running';
+      for (const id of ['buy', 'sell', 'short', 'cover']) {
+        document.getElementById(id).disabled = sessionState !== 'running' || (beginnerMode && ['short', 'cover'].includes(id));
+      }
       quantityInput.disabled = sessionState === 'ended';
-      leverageInput.disabled = sessionState === 'ended';
+      leverageInput.disabled = beginnerMode || sessionState === 'ended';
       takeProfitInput.disabled = sessionState === 'ended';
       stopLossInput.disabled = sessionState === 'ended';
       exitSideInput.disabled = sessionState === 'ended';
       takeProfitQuantity.disabled = stopLossQuantity.disabled = sessionState === 'ended';
-      document.getElementById('save-exits').disabled = document.getElementById('cancel-exits').disabled = sessionState !== 'running';
+      document.getElementById('save-exits').disabled = document.getElementById('cancel-exits').disabled = beginnerMode || sessionState !== 'running';
     }
 
     durationInput.addEventListener('change', () => {
@@ -372,6 +410,7 @@
     }
 
     function selectedLeverage() {
+      if (beginnerMode) return 1;
       const leverage = Number(leverageInput.value);
       return [1, 2, 5, 10].includes(leverage) ? leverage : null;
     }
@@ -511,6 +550,7 @@
     }
 
     function saveExitOrders() {
+      if (beginnerMode) return;
       if (!canTrade()) return;
       const side = selectedExitSide();
       if (!side) { tradeStatus.textContent = '请选择平仓方向。'; return; }
@@ -587,6 +627,10 @@
 
     function trade(side) {
       if (!canTrade()) return;
+      if (beginnerMode && ['short', 'cover'].includes(side)) {
+        tradeStatus.textContent = '新手模式仅支持买入和卖出。';
+        return;
+      }
       if (!['buy', 'sell', 'short', 'cover'].includes(side)) return;
       const quantity = quantityInput.valueAsNumber;
       if (!Number.isSafeInteger(quantity) || quantity <= 0) {
@@ -710,6 +754,7 @@
       startedAt = 0;
       endsAt = 0;
       metrics = freshMetrics();
+      beginnerPath = [];
       logPrice = Math.log(config.initialPrice);
       holdings = 0;
       holdingCost = 0;
@@ -766,7 +811,7 @@
         countdown.textContent = formatTime((endsAt - now) / 1000);
         if (now >= endsAt) { finishSession('timeout'); return; }
         const previousLogPrice = logPrice;
-        logPrice = reflect(logPrice + config.logDrift + config.volatility * standardNormal());
+        logPrice = nextLogPrice();
         globalThis.terminalChart?.tick(Math.exp(logPrice), (now - startedAt) / 1000);
         const liquidated = checkLiquidation();
         const stopEvents = liquidated ? [] : evaluateStops();
@@ -783,6 +828,7 @@
   </script>
 </body>
 </html>
+
 
 
 

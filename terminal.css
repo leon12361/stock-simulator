@@ -29,6 +29,12 @@ h2,summary{font-size:16px;font-weight:650}
 .vector-mark{width:34px;height:25px;display:block;background:var(--lime);clip-path:polygon(0 7%,24% 7%,45% 61%,66% 7%,100% 7%,50% 100%,34% 100%)}
 .terminal-name{border-left:1px solid #404749;padding-left:16px;color:#bdc7c8;letter-spacing:.05em}
 .session-tools{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-left:auto}
+.mode-switch{display:inline-flex;align-items:center;justify-content:center;padding:8px 12px;border:1px solid #536842;border-radius:5px;color:var(--lime);font-weight:600;text-decoration:none;white-space:nowrap}
+.mode-switch:hover{background:#27351d;border-color:var(--lime)}
+[data-mode=beginner] .advanced-only{display:none!important}
+[data-mode=beginner] .orders>.field{grid-column:1/-1}
+[data-mode=beginner] .trade-buttons{grid-template-columns:repeat(2,minmax(0,1fr))}
+[data-mode=beginner] #buy,[data-mode=beginner] #sell{grid-row:1}
 #session-state,.chart-mode{color:var(--soft);font-size:12px}
 #session-state:before,.chart-mode:before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:currentColor;margin:0 7px 1px 0}
 [data-market="live"] #session-state,[data-market="live"] .chart-mode{color:var(--lime)}
@@ -98,3 +104,4 @@ dd{font:15px/1.5 var(--mono);margin-top:4px;overflow-wrap:anywhere}
 @media(max-width:1100px){.board{grid-template-columns:minmax(0,1fr) minmax(210px,.52fr);grid-template-areas:"chart tape" "account ticket"}.stats{grid-template-columns:repeat(3,minmax(0,1fr))}.board:has(.results:not([hidden])){grid-template-areas:"results results" "chart tape"}}
 @media(max-width:740px){.terminal-name{display:none}.market-head{gap:14px}.market-stats{flex-basis:100%;margin:0;justify-content:space-between}.board{grid-template-columns:minmax(0,1fr) minmax(142px,.48fr);grid-template-areas:"chart tape" "ticket ticket" "account account"}.panel-title{padding:10px}.chart-mode{font-size:10px}.periods{margin:0}.stats{gap:14px}.tape-columns,#history li{grid-template-columns:1.4em 1fr 1fr}.session-panel{gap:8px}.session-tools{gap:7px}.chart-meta{flex-wrap:wrap;padding:7px 10px;gap:4px}.trade-buttons{grid-template-columns:repeat(4,1fr)}#buy,#short{grid-row:auto}.brand{font-size:20px}}
 @media(max-width:495px){.board{gap:5px;padding-inline:6px;grid-template-columns:minmax(0,1fr) 118px;--board-height:300px}.session-panel{padding:12px}.session-tools{margin-left:0;width:100%}#session-state{margin-left:auto}.market-head{padding:14px 0}.instrument-symbol{width:30px;height:30px;font-size:21px}.quote{gap:4px}#price{font-size:30px}.market-stats dd{font-size:14px}.tape-columns,#history{padding-inline:5px}#history li{font-size:10px}.chart-meta{font-size:10px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.trade-buttons button{font-size:12px;padding-inline:3px}}
+
