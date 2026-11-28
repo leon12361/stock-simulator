@@ -17,6 +17,7 @@ main{max-width:1920px;margin:auto}
 button,input,select{font:inherit;color:inherit}
 button,select,input{border-radius:5px;border:1px solid #354044;background:#20262a}
 button,select{cursor:pointer}
+html{touch-action:manipulation}
 button{padding:8px 12px;font-weight:600}
 button:hover:not(:disabled),select:hover:not(:disabled){border-color:#718078;background:#303a39}
 button:disabled,select:disabled{opacity:.55;cursor:default}
@@ -88,6 +89,7 @@ dd{font:15px/1.5 var(--mono);margin-top:4px;overflow-wrap:anywhere}
 .orders,.exit-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:16px}
 .field{display:grid;gap:6px;min-width:0}.field label{color:var(--soft);font-size:12px}
 .field input,.field select{width:100%;min-width:0;padding:9px 7px;background:#191e21;font:14px/20px var(--mono)}
+@media(max-width:740px){input,select,.field input,.field select{font-size:16px}}
 .margin,.trade-buttons,#trade-status,.exit-side,.exit-summary{grid-column:1/-1}
 .margin{display:flex;justify-content:space-between;color:var(--soft);font-size:12px}#margin-preview{color:var(--text);font-family:var(--mono)}
 .trade-buttons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
